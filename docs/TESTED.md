@@ -1,9 +1,13 @@
 # Current capabilities
 
-[![Live test](https://img.shields.io/badge/live%20test-13%20Oct%202026-059669)](.)
+[![Live test](https://img.shields.io/badge/live%20test-7%20Dec%202026-059669)](.)
 [![SaaS tenant](https://img.shields.io/badge/tenant-Secure%20Workload%20SaaS-00bceb)](.)
 
-Latest run: **13 Oct 2026** on `https://acme.tetrationcloud.com`. Sign-in succeeded. The six directory tools below were added from the Tetration AS Postman collection and returned data on that run. The earlier rows were confirmed on 4 Oct 2026 and were not all re-run on 13 Oct.
+Latest run: **7 Dec 2026** on `https://acme.tetrationcloud.com`. All 27 tools returned without raising. Sign-in succeeded against a 67-agent tenant.
+
+`find_workloads_by_package` reads `GET /openapi/v1/workload/{uuid}/packages` and was first confirmed on 22 Oct 2026. Inventory search dimensions on this tenant do not include a package field, so the UI label `Package Info` is not an OpenAPI search dimension here.
+
+On the 7 Dec run, `get_workload_cves` and `get_workload_packages` returned HTTP 500 from the cluster for the ISE-managed sensor the script picked. The server surfaced that as a structured error rather than raising. Both tools return data on sensors that report package and CVE inventory, which is how `find_workloads_by_package` found matches across 36 of the 67 agents on the same run.
 
 | | Feature | What you get | Try this |
 |---|---|---|---|
@@ -30,5 +34,6 @@ Latest run: **13 Oct 2026** on `https://acme.tetrationcloud.com`. Sign-in succee
 | ✅ | `secure_connector_status` | `{active: true/false}` for the root scope. The token route is not called. | “Is the Secure Connector up?” |
 | ✅ | `list_agent_config_profiles` | Agent configuration profiles | “Which agent config profiles exist?” |
 | ✅ | `list_roles` | Role catalog. The user directory is not exposed. | “Which roles are defined?” |
+| ✅ | `find_workloads_by_package` | Workloads whose package list has an exact name, with an optional version substring. A match is inventory, not exploitability, and the tool does not create policy. The package-search example comes from Tim Roth’s video [Discover and Segment PHP servers with Cisco Secure Workload](https://youtu.be/OSnb8eNuJHE). | “Which workloads report package php version 8.1.29?” |
 
 A feature is added here after a live call returns HTTP 200 and a result you can put on screen. Update the date when the next run confirms the list.

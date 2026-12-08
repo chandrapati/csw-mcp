@@ -26,11 +26,13 @@ flowchart TD
     E --> C1[Cursor]
     E --> C2[Claude Code]
     E --> C3[Codex]
-    E --> C4[LM Studio or any stdio host]
+    E --> C4[Copilot in VS Code]
+    E --> C5[LM Studio or any stdio host]
     C1 --> F[Reload that client]
     C2 --> F
     C3 --> F
     C4 --> F
+    C5 --> F
     F --> G{Server lists its tools?}
     G -- yes --> H[Ask a question]
     G -- no --> T[See TROUBLESHOOTING.md]
@@ -442,7 +444,7 @@ The first command prints `[]` when `.env` is complete. Then ask the client:
 |------|-----|---------|
 | **uv** | Project toolchain (env + packaging) | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
 | **Python 3.10+** | Runtime | uv can manage this for you |
-| **An MCP client** | Starts this server and gives the model its tools | Cursor, Claude Code, Codex, or LM Studio 0.3.17+ |
+| **An MCP client** | Starts this server and gives the model its tools | Cursor, Claude Code, Codex, GitHub Copilot in VS Code 1.99+, or LM Studio 0.3.17+ |
 | **CSW API key** | Cluster access | CSW UI → User Menu → API Keys |
 
 Your API key needs these read capabilities:
@@ -556,6 +558,49 @@ same from a shell.
 
 Docs: https://learn.chatgpt.com/docs/extend/mcp.md
 
+### GitHub Copilot in VS Code
+
+VS Code 1.99 and later is an MCP host. The tools appear in Copilot Chat's
+**agent** mode; ask and edit modes do not call tools. Register it from a
+terminal:
+
+```bash
+code --add-mcp '{"name":"csw-mcp","type":"stdio","command":"/Users/you/.local/bin/uv","args":["run","--directory","/abs/path/to/csw-mcp","csw-mcp"]}'
+```
+
+That writes `~/Library/Application Support/Code/User/mcp.json` on macOS
+(`%APPDATA%\Code\User\mcp.json` on Windows), using a `servers` key rather than
+the `mcpServers` key the other clients use:
+
+```json
+{
+  "servers": {
+    "csw-mcp": {
+      "type": "stdio",
+      "command": "/Users/you/.local/bin/uv",
+      "args": ["run", "--directory", "/abs/path/to/csw-mcp", "csw-mcp"]
+    }
+  }
+}
+```
+
+To scope it to one checkout instead, put the same `servers` block in
+`.vscode/mcp.json` in that folder.
+
+On a Cisco Mac, `command` has to be the full path to `uv` for the same reason
+it does in Cursor: VS Code opened from the Dock does not read `~/.zshrc`. If
+`code` is not on your PATH, run **Shell Command: Install 'code' command in
+PATH** from the Command Palette, or call the binary directly at
+`/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code`. Where
+Cursor is also installed, `code` on PATH may point at Cursor — check with
+`ls -l $(which code)` before you trust it.
+
+Open Copilot Chat, switch the mode selector to **Agent**, and click the tools
+icon to confirm `csw-mcp` is listed. `MCP: List Servers` in the Command Palette
+shows the same thing with a log for each server.
+
+Docs: https://code.visualstudio.com/docs/copilot/customization/mcp-servers
+
 ### LM Studio, and any other local model
 
 LM Studio 0.3.17 and later is an MCP host. The model you load still has to
@@ -588,7 +633,7 @@ In a terminal, from the checkout:
 
 ```bash
 uv run python -c "from csw_mcp.server import mcp; print('tools:', len(mcp._tool_manager._tools), 'prompts:', len(mcp._prompt_manager._prompts))"
-# tools: 26 prompts: 3
+# tools: 27 prompts: 3
 ```
 
 After the client reloads, `csw-mcp` should list its tools (`list_scopes`,
@@ -608,7 +653,7 @@ Exercise every tool against your own cluster:
 ```bash
 uv run python tests/test_tools_live.py
 # PASS  list_scopes  …
-# 26/26 tools returned without raising.
+# 27/27 tools returned without raising.
 ```
 
 Having trouble? See **[TROUBLESHOOTING.md](TROUBLESHOOTING.md)**.

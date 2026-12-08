@@ -91,6 +91,7 @@ def main() -> int:
         ("top_risky_flows", lambda: server.top_risky_flows(hours=1, limit=5)),
         ("get_workload_cves", lambda: server.get_workload_cves(uuid)),
         ("get_workload_packages", lambda: server.get_workload_packages(uuid)),
+        ("find_workloads_by_package", lambda: server.find_workloads_by_package("php", version="8.1.29", limit=5)),
         ("top_vulnerable_hosts", lambda: server.top_vulnerable_hosts(limit=5)),
         ("list_inventory_filters", lambda: server.list_inventory_filters()),
         ("list_connectors", lambda: server.list_connectors()),

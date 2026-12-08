@@ -61,10 +61,14 @@ Three guided workflows ship as MCP prompts (pick them from Cursor's prompt menu)
 | Inspect policy | `list_workspaces`, `get_workspace_policies`, `list_policies_for_workload` |
 | See filters, connectors, orchestrators, roles | `list_inventory_filters`, `list_connectors`, `list_orchestrators`, `list_roles`, `list_agent_config_profiles`, `secure_connector_status` |
 | Investigate traffic | `search_flows`, `get_conversations`, `top_risky_flows` |
-| Assess vulnerabilities | `get_workload_cves`, `top_vulnerable_hosts`, `get_workload_packages` |
+| Assess vulnerabilities | `get_workload_cves`, `top_vulnerable_hosts`, `get_workload_packages`, `find_workloads_by_package` |
 | Review detection config | `list_forensic_profiles`, `list_forensic_rules`, `list_forensic_intents` |
 | Summarize recent traffic | `summarize_flows`, `long_lived_processes` |
 | Audit policy for risky ports | `audit_risky_policy_ports` |
+
+## Package search
+
+Thanks to Tim Roth for sharing [Discover and Segment PHP servers with Cisco Secure Workload](https://youtu.be/OSnb8eNuJHE). Ask: *"Which workloads report package php version 8.1.29?"* The server calls `find_workloads_by_package`. That finds the installed package. It does not create the segmentation policy from the video.
 
 ## Combining tools in one conversation
 

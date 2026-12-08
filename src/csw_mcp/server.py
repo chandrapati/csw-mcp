@@ -741,6 +741,93 @@ def get_workload_packages(uuid: str) -> Dict[str, Any]:
 
 
 @mcp.tool()
+def find_workloads_by_package(
+    name: str,
+    version: str = "",
+    limit: int = 20,
+) -> Dict[str, Any]:
+    """Find workloads that report an installed package by exact name.
+
+    Args:
+        name: Exact package name, such as `php`. This does not match `php-fpm`,
+            `php-cli`, or names that merely contain the text.
+        version: Optional substring of the package version, such as `8.1.29`.
+            Leave empty to return every version of `name`.
+        limit: Maximum matching workloads to return (1–1000).
+
+    Reads `GET /openapi/v1/workload/{uuid}/packages` for each sensor, up to the
+    host scan cap. This is not the UI inventory filter `Package Info`. Inventory
+    search dimensions on the tested tenant do not include a package field.
+
+    A match means the agent reported that package. It does not mean the package
+    is exploitable, that a CVE is in the vulnerability feed, or that a policy
+    exists. This tool does not create or change policy. An empty package list
+    means that agent has not reported packages.
+    """
+    if not csw_client.is_configured():
+        return csw_client.config_error()
+    package_name = (name or "").strip()
+    if not package_name:
+        return {"error": "`name` is required. Example: php"}
+    version_text = (version or "").strip().casefold()
+    limit = _clamp_limit(limit)
+
+    sensors = csw_client.fetch_all_sensors()
+    scanned = 0
+    with_packages = 0
+    truncated = len(sensors) > _MAX_HOSTS_SCANNED
+    matches: List[Dict[str, Any]] = []
+
+    for sensor in sensors[:_MAX_HOSTS_SCANNED]:
+        if not isinstance(sensor, dict):
+            continue
+        uuid = sensor.get("uuid")
+        if not uuid:
+            continue
+        scanned += 1
+        resp = csw_client.get(f"/openapi/v1/workload/{uuid}/packages")
+        if resp.get("status") != 200:
+            continue
+        rows = csw_client.extract_results(resp)
+        if not rows:
+            continue
+        with_packages += 1
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            if str(row.get("name") or "").casefold() != package_name.casefold():
+                continue
+            reported = str(row.get("version") or "")
+            if version_text and version_text not in reported.casefold():
+                continue
+            cve_ids = row.get("cve_ids") or []
+            matches.append({
+                "hostname": sensor.get("host_name") or sensor.get("hostname"),
+                "uuid": uuid,
+                "platform": sensor.get("platform"),
+                "package": row.get("name"),
+                "version": reported,
+                "cve_ids_on_package": len(cve_ids) if isinstance(cve_ids, list) else 0,
+            })
+            break
+
+    return {
+        "package_name": package_name,
+        "version_contains": version or "",
+        "hosts_scanned": scanned,
+        "hosts_with_package_data": with_packages,
+        "scan_truncated": truncated,
+        "scan_cap": _MAX_HOSTS_SCANNED,
+        "match_count": len(matches),
+        "note": (
+            "Exact package name from the per-workload package API. "
+            "A match is inventory, not exploitability, and this tool does not create policy."
+        ),
+        "results": matches[:limit],
+    }
+
+
+@mcp.tool()
 def top_vulnerable_hosts(limit: int = 20) -> Dict[str, Any]:
     """Rank the most vulnerable hosts in the cluster by CVE severity.
 

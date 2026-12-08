@@ -2,7 +2,7 @@
 
 # csw-mcp
 
-**Query Cisco Secure Workload in natural language — a read-only MCP server for any client that can launch a local stdio server, including Cursor, Claude Code, Codex, and LM Studio.**
+**Query Cisco Secure Workload in natural language — a read-only MCP server for any client that can launch a local stdio server, including Cursor, Claude Code, Codex, GitHub Copilot in VS Code, and LM Studio.**
 
 ![Visitors](https://visitor-badge.laobi.icu/badge?page_id=chandrapati.csw-mcp&left_text=visitors)
 
@@ -21,7 +21,7 @@
 ## What it is
 
 `csw-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server
-that lets an MCP client (Cursor, Claude Code, Codex, LM Studio, or any other stdio host) query a **Cisco Secure Workload
+that lets an MCP client (Cursor, Claude Code, Codex, GitHub Copilot in VS Code, LM Studio, or any other stdio host) query a **Cisco Secure Workload
 (CSW / Tetration)** cluster in plain English. It is for anyone who wants to
 use CSW and get posture answers without writing HMAC-signed API calls.
 
@@ -29,7 +29,7 @@ use CSW and get posture answers without writing HMAC-signed API calls.
 flowchart TB
     ui["1 · In the Secure Workload UI<br/>User Menu → API Keys → Create API Key"]
     env["2 · On your laptop, copy .env.example to .env<br/>CSW_API_URL · CSW_API_KEY · CSW_API_SECRET"]
-    ask["3 · Ask in Cursor, Claude Code,<br/>Codex, or LM Studio"]
+    ask["3 · Ask in Cursor, Claude Code, Codex,<br/>Copilot in VS Code, or LM Studio"]
     local["4 · csw-mcp reads that .env<br/>and signs each call with the API secret"]
     tenant["5 · Your Secure Workload tenant"]
     reply["6 · The answer comes back in the chat"]
@@ -114,7 +114,7 @@ cp .env.example .env            # then edit with your cluster URL / key / secret
 
 # 4. Register with a client. Cursor:
 bash scripts/install-cursor.sh
-# Claude Code, Codex, and LM Studio: see docs/INSTALL.md
+# Claude Code, Codex, Copilot in VS Code, and LM Studio: see docs/INSTALL.md
 
 # 5. Reload that client, then ask: "Summarize my CSW cluster posture."
 ```
@@ -123,7 +123,7 @@ Verify it loaded:
 
 ```bash
 uv run python -c "from csw_mcp.server import mcp; print('tools:', len(mcp._tool_manager._tools), 'prompts:', len(mcp._prompt_manager._prompts))"
-# tools: 26 prompts: 3
+# tools: 27 prompts: 3
 
 # Optional: smoke-test every tool against your own cluster
 uv run python tests/test_tools_live.py
@@ -135,7 +135,7 @@ Full step-by-step with screenshots-as-ascii: **[docs/INSTALL.md](docs/INSTALL.md
 
 ## Capabilities
 
-### Tools (26)
+### Tools (27)
 
 | Name | What it does |
 |------|--------------|
@@ -152,6 +152,7 @@ Full step-by-step with screenshots-as-ascii: **[docs/INSTALL.md](docs/INSTALL.md
 | `top_risky_flows` | Rank risky-service exposure (RDP/SMB/telnet/DB ports) |
 | `get_workload_cves` | List CVEs on a workload + severity tally |
 | `get_workload_packages` | List installed packages on a workload |
+| `find_workloads_by_package` | Find workloads reporting an exact package name and optional version. Package-search idea credited to Tim Roth’s video below. |
 | `top_vulnerable_hosts` | Rank hosts by CVE severity (critical×10 + high) |
 | `list_forensic_profiles` | List configured forensic profiles |
 | `list_forensic_rules` | Forensic detection rules, with MITRE ids taken from the rule name |
@@ -329,6 +330,10 @@ intentionally not listed here.
 | [ACI integration](https://github.com/chandrapati/csw-aci-integration) | Align CSW scopes with ACI EPGs |
 
 ---
+
+## Credits
+
+Thanks to **Tim Roth** (YouTube: [Timothy Roth](https://www.youtube.com/@TimothyRoth)) for sharing [Discover and Segment PHP servers with Cisco Secure Workload](https://youtu.be/OSnb8eNuJHE). That video is the source for finding PHP servers in Secure Workload and segmenting them. `find_workloads_by_package` is the read-only API form of that package search. It does not create the segmentation policy.
 
 ## License
 
